@@ -1,0 +1,370 @@
+{
+  "base": {
+    "FRONTEND": [
+      {
+        "title": "Project UI Shell & Navigation",
+        "priority": "HIGH",
+        "notes": "Set up responsive layout, theme, and main routes.",
+        "subSteps": [
+          "Initialize styling and color tokens",
+          "Build responsive header and navigation",
+          "Add loading, empty, and error states"
+        ]
+      }
+    ],
+    "BACKEND": [
+      {
+        "title": "API Server & Health Check",
+        "priority": "HIGH",
+        "notes": "Configure Express routes, validation, and centralized error handling.",
+        "subSteps": [
+          "Set up environment variables and config",
+          "Create /api/health endpoint",
+          "Add request validation and error middleware"
+        ]
+      }
+    ],
+    "AI_FEATURES": [
+      {
+        "title": "AI Prompt & Context Design",
+        "priority": "LOW",
+        "notes": "Define how AI-assisted features or prompts fit into the user workflow.",
+        "subSteps": [
+          "Document inputs and expected outputs",
+          "Design fallback behavior when AI is unavailable"
+        ]
+      }
+    ]
+  },
+  "modules": {
+    "Login": {
+      "keywords": ["login", "auth", "signup", "sign in", "account", "session", "jwt", "oauth"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "Login & Session UI",
+            "priority": "HIGH",
+            "subSteps": [
+              "Build login/join form with validation",
+              "Store session token safely and handle logout",
+              "Protect private routes from unauthenticated users"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Authentication & Token Verification",
+            "priority": "HIGH",
+            "subSteps": [
+              "Create auth endpoints and hash secrets with bcrypt",
+              "Issue signed JWT tokens on login",
+              "Add auth middleware to protect API routes"
+            ]
+          }
+        ],
+        "AI_FEATURES": []
+      }
+    },
+    "Database": {
+      "keywords": ["database", "postgres", "sql", "prisma", "schema", "storage", "crud"],
+      "tracks": {
+        "FRONTEND": [],
+        "BACKEND": [
+          {
+            "title": "Database Schema & Migrations",
+            "priority": "HIGH",
+            "subSteps": [
+              "Design tables, relations, and indexes",
+              "Run initial database migration",
+              "Create reusable data access service functions"
+            ]
+          }
+        ],
+        "AI_FEATURES": []
+      }
+    },
+    "Chat": {
+      "keywords": ["chat", "message", "messaging", "realtime", "real-time", "socket", "dm"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "Real-Time Chat Panel",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Build message list with auto-scroll and older-message pagination",
+              "Add message composer and typing indicator",
+              "Connect Socket.IO client for live message updates"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Chat Persistence & Socket Rooms",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Create paginated GET /chat history endpoint",
+              "Set up Socket.IO room authentication and message broadcast",
+              "Broadcast typing indicators to room members"
+            ]
+          }
+        ],
+        "AI_FEATURES": [
+          {
+            "title": "Smart Chat Summarizer (Optional)",
+            "priority": "LOW",
+            "subSteps": [
+              "Format recent chat messages into a clean summary prompt"
+            ]
+          }
+        ]
+      }
+    },
+    "Payments": {
+      "keywords": ["payment", "stripe", "checkout", "billing", "subscription", "invoice", "pay"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "Checkout & Billing UI",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Build pricing or checkout summary screen",
+              "Handle payment success and failure states"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Payment Webhook & Order Verification",
+            "priority": "HIGH",
+            "subSteps": [
+              "Create checkout session endpoint",
+              "Verify webhook signatures and update order status"
+            ]
+          }
+        ],
+        "AI_FEATURES": []
+      }
+    },
+    "Maps": {
+      "keywords": ["map", "location", "gps", "geo", "directions", "leaflet", "mapbox"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "Interactive Map View",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Integrate map component with markers and popups",
+              "Add location search or current-location button"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Geolocation & Place Storage",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Store latitude/longitude coordinates safely",
+              "Add endpoint to query nearby locations"
+            ]
+          }
+        ],
+        "AI_FEATURES": []
+      }
+    },
+    "Notifications": {
+      "keywords": ["notification", "alert", "email", "push", "reminder", "toast"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "Notification Bell & Toasts",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Display toast notifications for live events",
+              "Build activity/notification feed list"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Activity & Notification Events",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Record activity events in the database",
+              "Emit live notifications over WebSockets"
+            ]
+          }
+        ],
+        "AI_FEATURES": []
+      }
+    },
+    "Dashboard": {
+      "keywords": ["dashboard", "overview", "cards", "metrics", "summary", "home"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "Main Dashboard & Progress Cards",
+            "priority": "HIGH",
+            "subSteps": [
+              "Create summary KPI cards and progress bars",
+              "Add filter controls (All / Mine / Pending / Done)"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Dashboard Aggregation Endpoint",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Compute summary counts and completion percentages"
+            ]
+          }
+        ],
+        "AI_FEATURES": []
+      }
+    },
+    "File Upload": {
+      "keywords": ["file", "upload", "image", "pdf", "attachment", "media", "cloudinary"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "File Picker & Attachment Preview",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Add file input with size/type validation feedback",
+              "Render image thumbnails and download links"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Secure File Upload Pipeline",
+            "priority": "HIGH",
+            "subSteps": [
+              "Validate MIME type and 10 MB size limit on server",
+              "Upload file to Cloudinary and save URL metadata"
+            ]
+          }
+        ],
+        "AI_FEATURES": []
+      }
+    },
+    "Search": {
+      "keywords": ["search", "filter", "query", "autocomplete", "find"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "Search Bar & Filter Controls",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Add debounced search input",
+              "Display empty-state when no results match"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Indexed Search Query Endpoint",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Implement case-insensitive search with pagination"
+            ]
+          }
+        ],
+        "AI_FEATURES": []
+      }
+    },
+    "AI/ML": {
+      "keywords": ["ai", "ml", "machine learning", "llm", "chatbot", "recommend", "predict", "nlp"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "AI Prompt & Result Preview UI",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Build prompt configuration and preview box",
+              "Add one-click copy and loading indicator"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "AI Context Builder Service",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Assemble structured project context safely",
+              "Validate inputs and handle rate limits"
+            ]
+          }
+        ],
+        "AI_FEATURES": [
+          {
+            "title": "Model Integration & Evaluation",
+            "priority": "HIGH",
+            "subSteps": [
+              "Define prompt templates and system instructions",
+              "Test edge cases and hallucination guardrails"
+            ]
+          }
+        ]
+      }
+    },
+    "Admin Panel": {
+      "keywords": ["admin", "moderator", "owner", "permissions", "manage users", "roles"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "Owner / Admin Controls UI",
+            "priority": "MEDIUM",
+            "subSteps": [
+              "Show role-restricted member management actions",
+              "Add confirmation modal for destructive actions"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Role-Based Access Control (RBAC)",
+            "priority": "HIGH",
+            "subSteps": [
+              "Enforce Owner-only middleware on admin routes",
+              "Audit log admin actions in Activity table"
+            ]
+          }
+        ],
+        "AI_FEATURES": []
+      }
+    },
+    "Analytics": {
+      "keywords": ["analytics", "chart", "graph", "report", "tracking", "stats"],
+      "tracks": {
+        "FRONTEND": [
+          {
+            "title": "Analytics Charts & Breakdown",
+            "priority": "LOW",
+            "subSteps": [
+              "Visualize per-track completion and team velocity"
+            ]
+          }
+        ],
+        "BACKEND": [
+          {
+            "title": "Analytics Metrics Query",
+            "priority": "LOW",
+            "subSteps": [
+              "Aggregate activity logs and completion timestamps"
+            ]
+          }
+        ],
+        "AI_FEATURES": [
+          {
+            "title": "Progress Insights Generator",
+            "priority": "LOW",
+            "subSteps": [
+              "Highlight bottlenecks and unclaimed high-priority tasks"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "installCommand": "cd .. && npm install",
+  "buildCommand": "cd .. && npm --workspace=shared run build && npm --workspace=client run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

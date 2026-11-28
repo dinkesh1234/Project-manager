@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberRole {
+  OWNER
+  MEMBER
+}
+
+enum TrackType {
+  FRONTEND
+  BACKEND
+  AI_FEATURES
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum MessageType {
+  TEXT
+  CODE
+  FILE
+}
+
+model Room {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  passwordHash   String?
+  lastActiveAt   DateTime @default(now())
+  cleanupFlagged Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  members    Member[]
+  project    Project?
+  messages   ChatMessage[]
+  activities Activity[]
+
+  @@index([lastActiveAt, cleanupFlagged])
+}
+
+model Member {
+  id          String     @id @default(cuid())
+  roomId      String
+  name        String
+  deviceToken String?
+  role        MemberRole @default(MEMBER)
+  isOnline    Boolean    @default(false)
+  lastSeenAt  DateTime   @default(now())
+  createdAt   DateTime   @default(now())
+
+  room              Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  claimedSteps      Step[]        @relation("ClaimedSteps")
+  completedSteps    Step[]        @relation("CompletedSteps")
+  completedSubSteps SubStep[]     @relation("CompletedSubSteps")
+  messages          ChatMessage[]
+  activities        Activity[]
+
+  @@unique([roomId, name])
+  @@index([roomId])
+  @@index([roomId, deviceToken])
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  roomId    String   @unique
+  title     String
+  idea      String   @db.Text
+  modules   String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  room   Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  tracks Track[]
+
+  @@index([roomId])
+}
+
+model Track {
+  id        String    @id @default(cuid())
+  projectId String
+  roomId    String
+  type      TrackType
+  title     String
+  order     Int       @default(0)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  steps   Step[]
+
+  @@index([projectId])
+  @@index([roomId])
+}
+
+model Step {
+  id              String    @id @default(cuid())
+  trackId         String
+  roomId          String
+  title           String
+  notes           String?
+  priority        Priority  @default(MEDIUM)
+  dueDate         DateTime?
+  order           Int       @default(0)
+  isCompleted     Boolean   @default(false)
+  completedAt     DateTime?
+  completedById   String?
+  completedByName String?
+  claimedById     String?
+  claimedByName   String?
+  moduleKey       String?
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  track       Track     @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  claimedBy   Member?   @relation("ClaimedSteps", fields: [claimedById], references: [id], onDelete: SetNull)
+  completedBy Member?   @relation("CompletedSteps", fields: [completedById], references: [id], onDelete: SetNull)
+  subSteps    SubStep[]
+
+  @@index([trackId])
+  @@index([roomId])
+  @@index([claimedById])
+  @@index([completedById])
+}
+
+model SubStep {
+  id              String    @id @default(cuid())
+  stepId          String
+  roomId          String
+  title           String
+  order           Int       @default(0)
+  isCompleted     Boolean   @default(false)
+  completedAt     DateTime?
+  completedById   String?
+  completedByName String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  step        Step    @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  completedBy Member? @relation("CompletedSubSteps", fields: [completedById], references: [id], onDelete: SetNull)
+
+  @@index([stepId])
+  @@index([roomId])
+  @@index([completedById])
+}
+
+model ChatMessage {
+  id           String      @id @default(cuid())
+  roomId       String
+  memberId     String?
+  senderName   String
+  type         MessageType @default(TEXT)
+  content      String
+  codeLanguage String?
+  createdAt    DateTime    @default(now())
+
+  room        Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  member      Member?      @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  attachments Attachment[]
+
+  @@index([roomId, createdAt])
+  @@index([memberId])
+}
+
+model Attachment {
+  id        String   @id @default(cuid())
+  messageId String
+  roomId    String
+  url       String
+  publicId  String
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  createdAt DateTime @default(now())
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@index([roomId])
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  roomId      String
+  memberId    String?
+  actorName   String
+  action      String
+  targetTitle String?
+  summary     String
+  createdAt   DateTime @default(now())
+
+  room   Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  member Member? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+
+  @@index([roomId, createdAt])
+  @@index([memberId])
+}

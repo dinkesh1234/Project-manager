@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: smart-group-task-manager-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm --workspace=shared run build && npm --workspace=server run prisma:generate && npm --workspace=server run build
+    startCommand: npx --workspace=server prisma migrate deploy && npm --workspace=server run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
