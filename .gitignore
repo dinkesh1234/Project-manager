@@ -24,3 +24,4 @@ postgres_data/
 .prisma-dev/
 *.db
 *.sqlite
+.neon
