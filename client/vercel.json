@@ -1,5 +1,5 @@
 {
-  "installCommand": "cd .. && npm install",
+  "installCommand": "cd .. && npm install --include=dev",
   "buildCommand": "cd .. && npm --workspace=shared run build && npm --workspace=client run build",
   "outputDirectory": "dist",
   "rewrites": [
