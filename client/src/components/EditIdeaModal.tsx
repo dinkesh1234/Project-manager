@@ -3,12 +3,7 @@ import { MAX_IDEA_LENGTH, type ProjectDTO } from '@task-manager/shared';
 import { FileText, X } from 'lucide-react';
 import { updateProjectIdeaApi } from '../api/projectApi';
 import { useProjectStore } from '../store/useProjectStore';
-import {
-  combineIdeaFields,
-  EMPTY_GUIDE_FIELDS,
-  ProjectIdeaEditor,
-  type IdeaGuideFields,
-} from './ProjectIdeaEditor';
+import { ProjectIdeaEditor } from './ProjectIdeaEditor';
 
 interface EditIdeaModalProps {
   project: ProjectDTO;
@@ -20,7 +15,6 @@ export function EditIdeaModal({ project, onClose }: EditIdeaModalProps) {
 
   const [title, setTitle] = useState(project.title);
   const [idea, setIdea] = useState(project.idea);
-  const [guide, setGuide] = useState<IdeaGuideFields>(EMPTY_GUIDE_FIELDS);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,12 +22,12 @@ export function EditIdeaModal({ project, onClose }: EditIdeaModalProps) {
     e.preventDefault();
     setError(null);
 
-    const combined = combineIdeaFields(guide, idea);
-    if (!title.trim() || !combined.trim()) {
+    const cleanIdea = idea.trim();
+    if (!title.trim() || !cleanIdea) {
       setError('Project title and idea cannot be empty.');
       return;
     }
-    if (combined.length > MAX_IDEA_LENGTH) {
+    if (cleanIdea.length > MAX_IDEA_LENGTH) {
       setError(
         `Your Project Idea exceeds the ${MAX_IDEA_LENGTH.toLocaleString()}-character limit.`,
       );
@@ -44,7 +38,7 @@ export function EditIdeaModal({ project, onClose }: EditIdeaModalProps) {
     try {
       const res = await updateProjectIdeaApi({
         title: title.trim(),
-        idea: combined,
+        idea: cleanIdea,
       });
       setProject(res.project);
       void fetchProject();
@@ -106,9 +100,6 @@ export function EditIdeaModal({ project, onClose }: EditIdeaModalProps) {
           <ProjectIdeaEditor
             idea={idea}
             onIdeaChange={setIdea}
-            guide={guide}
-            onGuideChange={setGuide}
-            showGuide={false}
           />
 
           {error && (

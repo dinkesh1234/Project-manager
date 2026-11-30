@@ -3,12 +3,7 @@ import { MAX_IDEA_LENGTH, MODULE_CHIPS } from '@task-manager/shared';
 import { Sparkles, X } from 'lucide-react';
 import { addModulesApi, generateProjectApi } from '../api/projectApi';
 import { useProjectStore } from '../store/useProjectStore';
-import {
-  combineIdeaFields,
-  EMPTY_GUIDE_FIELDS,
-  ProjectIdeaEditor,
-  type IdeaGuideFields,
-} from './ProjectIdeaEditor';
+import { ProjectIdeaEditor } from './ProjectIdeaEditor';
 
 interface PlannerWizardProps {
   mode: 'create' | 'add-modules';
@@ -25,7 +20,6 @@ export function PlannerWizard({
 
   const [title, setTitle] = useState('');
   const [idea, setIdea] = useState('');
-  const [guide, setGuide] = useState<IdeaGuideFields>(EMPTY_GUIDE_FIELDS);
   const [selected, setSelected] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,12 +38,12 @@ export function PlannerWizard({
     setError(null);
 
     if (mode === 'create') {
-      const combinedIdea = combineIdeaFields(guide, idea);
-      if (!title.trim() || !combinedIdea.trim()) {
-        setError('Please enter a project title and fill in the Project Idea or guide fields.');
+      const cleanIdea = idea.trim();
+      if (!title.trim() || !cleanIdea) {
+        setError('Please enter both a project title and your Project Idea.');
         return;
       }
-      if (combinedIdea.length > MAX_IDEA_LENGTH) {
+      if (cleanIdea.length > MAX_IDEA_LENGTH) {
         setError(
           `Your Project Idea exceeds the ${MAX_IDEA_LENGTH.toLocaleString()}-character limit.`,
         );
@@ -59,7 +53,7 @@ export function PlannerWizard({
       try {
         const res = await generateProjectApi({
           title: title.trim(),
-          idea: combinedIdea,
+          idea: cleanIdea,
           modules: selected,
         });
         setProject(res.project);
@@ -141,8 +135,6 @@ export function PlannerWizard({
           <ProjectIdeaEditor
             idea={idea}
             onIdeaChange={setIdea}
-            guide={guide}
-            onGuideChange={setGuide}
           />
         </>
       )}
