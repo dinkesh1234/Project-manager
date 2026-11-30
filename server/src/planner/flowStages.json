@@ -1,0 +1,37 @@
+[
+  {
+    "id": "Setup",
+    "title": "Setup",
+    "doneWhen": "Project folder, dependencies, and environment variables are ready."
+  },
+  {
+    "id": "Database",
+    "title": "Database",
+    "doneWhen": "Database tables and migrations are created and connected."
+  },
+  {
+    "id": "Backend",
+    "title": "Backend",
+    "doneWhen": "API routes, validation, and server logic work properly."
+  },
+  {
+    "id": "Frontend",
+    "title": "Frontend",
+    "doneWhen": "Screens, forms, and buttons are built and connected to the API."
+  },
+  {
+    "id": "Features",
+    "title": "Features",
+    "doneWhen": "Core project features (login, search, chat, etc.) work end-to-end."
+  },
+  {
+    "id": "Testing",
+    "title": "Testing",
+    "doneWhen": "Key flows and edge cases are tested with no major bugs."
+  },
+  {
+    "id": "Deploy",
+    "title": "Deploy",
+    "doneWhen": "App is live on free hosting and verified in the browser."
+  }
+]

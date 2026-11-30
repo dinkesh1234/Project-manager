@@ -30,6 +30,10 @@ function makeTrack(
       claimedById: null,
       claimedByName: null,
       moduleKey: null,
+      features: [],
+      flowStage: null,
+      isStuck: false,
+      stuckNote: null,
       version: 1,
       subSteps: subs.map((done, subIdx) => ({
         id: `${id}-sub-${sIdx}-${subIdx}`,

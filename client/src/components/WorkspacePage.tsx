@@ -9,8 +9,12 @@ import type {
   TypingPayload,
 } from '@task-manager/shared';
 import {
+  Bot,
   Check,
+  Compass,
   Copy,
+  Home,
+  ListTodo,
   LogOut,
   MessageSquare,
   RotateCcw,
@@ -19,6 +23,7 @@ import {
   Users,
   Wifi,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { getRoomMeApi, removeMemberApi, resetRoomApi } from '../api/roomsApi';
 import { ApiError } from '../api/http';
@@ -29,8 +34,14 @@ import { connectSocket, disconnectSocket } from '../utils/socket';
 import { AiPromptModal } from './AiPromptModal';
 import { Avatar } from './Avatar';
 import { ChatPanel } from './ChatPanel';
+import { FlowPage } from './FlowPage';
+import { HomeScreen } from './HomeScreen';
+import { ProgressReportModal } from './ProgressReportModal';
 import { ProjectBoard } from './ProjectBoard';
 import { ThemeToggle } from './ThemeToggle';
+import type { PromptGoal } from '../utils/promptGenerator';
+
+type WorkspaceTab = 'home' | 'tasks' | 'flow';
 
 export function WorkspacePage() {
   const { code } = useParams<{ code: string }>();
@@ -46,16 +57,23 @@ export function WorkspacePage() {
   const [resetting, setResetting] = useState(false);
   const [socketConnected, setSocketConnected] = useState(false);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('home');
+  const [showReportModal, setShowReportModal] = useState(false);
   const [aiPromptTarget, setAiPromptTarget] = useState<{
     open: boolean;
     step?: StepDTO;
+    goal?: PromptGoal;
+    errorText?: string;
   }>({ open: false });
 
   const {
     project,
+    activities,
+    loading: projectLoading,
     applyStepUpdate,
     removeStepFromState,
     setProject,
+    setSelectedFeature,
     prependActivity,
     fetchProject,
   } = useProjectStore();
@@ -90,10 +108,11 @@ export function WorkspacePage() {
     }
 
     void loadContext();
+    void fetchProject();
     return () => {
       cancelled = true;
     };
-  }, [token, room?.code, code, navigate, setRoomContext, logout]);
+  }, [token, room?.code, code, navigate, setRoomContext, logout, fetchProject]);
 
   // Socket.IO live sync & automatic reconnect resync
   useEffect(() => {
@@ -391,35 +410,198 @@ export function WorkspacePage() {
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-8">
-          <div className="lg:hidden mb-4 flex justify-end">
+      {/* Desktop Top Navigation Bar */}
+      <nav
+        aria-label="Workspace navigation"
+        className="hidden lg:block border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+      >
+        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-12">
+          <div className="flex items-center gap-1">
+            {(
+              [
+                { id: 'home', label: 'Home', icon: Home },
+                { id: 'tasks', label: 'Tasks', icon: ListTodo },
+                { id: 'flow', label: 'Flow', icon: Compass },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {project && (
             <button
               type="button"
-              onClick={() => setMobileChatOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium cursor-pointer"
+              onClick={() => setAiPromptTarget({ open: true })}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 text-xs font-medium cursor-pointer"
             >
-              <MessageSquare className="h-3.5 w-3.5 text-indigo-500" />
-              {mobileChatOpen ? 'Hide Team Chat' : 'Open Team Chat'}
+              <Bot className="h-3.5 w-3.5" />
+              Prompt Maker
             </button>
-          </div>
-          <ProjectBoard
-            onOpenAiPrompt={(step) => setAiPromptTarget({ open: true, step })}
-          />
+          )}
+        </div>
+      </nav>
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section className="lg:col-span-8">
+          {activeTab === 'home' && (
+            <HomeScreen
+              project={project}
+              members={members}
+              activities={activities}
+              loading={projectLoading}
+              onGoToTasks={(feature) => {
+                setSelectedFeature(feature ?? null);
+                setActiveTab('tasks');
+              }}
+              onGoToFlow={() => setActiveTab('flow')}
+              onOpenPromptMaker={(step) => setAiPromptTarget({ open: true, step })}
+            />
+          )}
+
+          {activeTab === 'tasks' && (
+            <ProjectBoard
+              onOpenAiPrompt={(step) =>
+                setAiPromptTarget({
+                  open: true,
+                  step,
+                  ...(step?.isStuck
+                    ? { goal: 'Fix an error', errorText: step.stuckNote ?? '' }
+                    : {}),
+                })
+              }
+            />
+          )}
+
+          {activeTab === 'flow' && (
+            <FlowPage
+              project={project}
+              onGoToTasks={() => setActiveTab('tasks')}
+            />
+          )}
         </section>
 
-        <aside
-          className={`lg:col-span-4 ${mobileChatOpen ? 'block' : 'hidden lg:block'}`}
-        >
+        <aside className="hidden lg:block lg:col-span-4">
           <ChatPanel />
         </aside>
       </main>
+
+      {/* Mobile Slide-Over Chat Drawer */}
+      {mobileChatOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Team Chat"
+          className="lg:hidden fixed inset-0 z-40 bg-black/50 flex justify-end"
+        >
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 h-full p-3 flex flex-col">
+            <div className="flex justify-end mb-2">
+              <button
+                type="button"
+                onClick={() => setMobileChatOpen(false)}
+                aria-label="Close chat"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0">
+              <ChatPanel />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-2 py-1.5 grid grid-cols-5 gap-1"
+      >
+        <button
+          type="button"
+          onClick={() => setActiveTab('home')}
+          className={`flex flex-col items-center py-1 text-[11px] font-medium cursor-pointer ${
+            activeTab === 'home'
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-slate-500'
+          }`}
+        >
+          <Home className="h-4 w-4 mb-0.5" />
+          Home
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('tasks')}
+          className={`flex flex-col items-center py-1 text-[11px] font-medium cursor-pointer ${
+            activeTab === 'tasks'
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-slate-500'
+          }`}
+        >
+          <ListTodo className="h-4 w-4 mb-0.5" />
+          Tasks
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('flow')}
+          className={`flex flex-col items-center py-1 text-[11px] font-medium cursor-pointer ${
+            activeTab === 'flow'
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-slate-500'
+          }`}
+        >
+          <Compass className="h-4 w-4 mb-0.5" />
+          Flow
+        </button>
+        <button
+          type="button"
+          disabled={!project}
+          onClick={() => setAiPromptTarget({ open: true })}
+          className="flex flex-col items-center py-1 text-[11px] font-medium text-slate-500 disabled:opacity-40 cursor-pointer"
+        >
+          <Bot className="h-4 w-4 mb-0.5" />
+          Prompt
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileChatOpen(true)}
+          className="flex flex-col items-center py-1 text-[11px] font-medium text-slate-500 cursor-pointer"
+        >
+          <MessageSquare className="h-4 w-4 mb-0.5" />
+          Chat
+        </button>
+      </nav>
 
       {aiPromptTarget.open && project && (
         <AiPromptModal
           project={project}
           initialStep={aiPromptTarget.step}
+          initialGoal={aiPromptTarget.goal}
+          initialErrorText={aiPromptTarget.errorText}
           onClose={() => setAiPromptTarget({ open: false })}
+        />
+      )}
+
+      {showReportModal && project && (
+        <ProgressReportModal
+          project={project}
+          activities={activities}
+          onClose={() => setShowReportModal(false)}
         />
       )}
 

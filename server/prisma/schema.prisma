@@ -70,13 +70,15 @@ model Member {
 }
 
 model Project {
-  id        String   @id @default(cuid())
-  roomId    String   @unique
-  title     String
-  idea      String   @db.Text
-  modules   String[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id               String   @id @default(cuid())
+  roomId           String   @unique
+  title            String
+  idea             String   @db.Text
+  projectType      String   @default("other")
+  detectedFeatures String[] @default([])
+  modules          String[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   room   Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
   tracks Track[]
@@ -115,6 +117,10 @@ model Step {
   claimedById     String?
   claimedByName   String?
   moduleKey       String?
+  features        String[]  @default([])
+  flowStage       String?
+  isStuck         Boolean   @default(false)
+  stuckNote       String?
   version         Int       @default(1)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt

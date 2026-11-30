@@ -3,6 +3,7 @@ import type {
   Priority,
   ProgressSummary,
   ProjectDTO,
+  ProjectType,
   StepDTO,
 } from '@task-manager/shared';
 import { apiFetch } from './http';
@@ -36,6 +37,31 @@ export function updateProjectIdeaApi(payload: {
   });
 }
 
+export function analyzeIdeaApi(payload?: {
+  idea?: string;
+  projectType?: ProjectType;
+}): Promise<{
+  projectType: ProjectType;
+  detectedFeatures: string[];
+  project: ProjectDTO | null;
+}> {
+  return apiFetch('/api/project/analyze', {
+    method: 'POST',
+    body: JSON.stringify(payload ?? {}),
+  });
+}
+
+export function updateProjectFeaturesApi(payload: {
+  projectType?: ProjectType;
+  detectedFeatures: string[];
+  renameMap?: Record<string, string>;
+}): Promise<{ project: ProjectDTO; progress: ProgressSummary }> {
+  return apiFetch('/api/project/features', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function addModulesApi(modules: string[]): Promise<{
   project: ProjectDTO;
   progress: ProgressSummary;
@@ -60,12 +86,30 @@ export function importProjectApi(payload: unknown): Promise<{
   });
 }
 
+export function getFlowStagesApi(): Promise<{
+  stages: Array<{
+    id: string;
+    title: string;
+    doneWhen: string;
+    status: 'Done' | 'In progress' | 'Next';
+    percent: number;
+    completedTasks: number;
+    totalTasks: number;
+    isCurrent: boolean;
+    isNext: boolean;
+  }>;
+}> {
+  return apiFetch('/api/project/flow');
+}
+
 export function createStepApi(payload: {
   trackId: string;
   title: string;
   notes?: string | null;
   priority?: Priority;
   dueDate?: string | null;
+  features?: string[];
+  flowStage?: string | null;
   subSteps?: string[];
 }): Promise<{ step: StepDTO; activity: ActivityDTO }> {
   return apiFetch('/api/steps', {
@@ -81,6 +125,10 @@ export function updateStepApi(
     notes?: string | null;
     priority?: Priority;
     dueDate?: string | null;
+    features?: string[];
+    flowStage?: string | null;
+    isStuck?: boolean;
+    stuckNote?: string | null;
     isCompleted?: boolean;
     version: number;
   },

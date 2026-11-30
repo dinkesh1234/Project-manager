@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc && node -e \"require('fs').cpSync('src/planner/templates.json','dist/planner/templates.json')\"",
+    "build": "tsc && node -e \"require('fs').cpSync('src/planner/templates.json','dist/planner/templates.json');require('fs').cpSync('src/planner/features.json','dist/planner/features.json');require('fs').cpSync('src/planner/flowStages.json','dist/planner/flowStages.json')\"",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

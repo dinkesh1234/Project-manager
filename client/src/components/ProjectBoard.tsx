@@ -18,8 +18,9 @@ import {
 } from '../api/projectApi';
 import { useAuthStore } from '../store/useAuthStore';
 import { useProjectStore, type TaskFilter } from '../store/useProjectStore';
-import { calculateProgress } from '../utils/progress';
+import { calculateFeatureProgress, calculateProgress } from '../utils/progress';
 import { ActivityFeed } from './ActivityFeed';
+import { DetectedFeaturesPanel } from './DetectedFeaturesPanel';
 import { EditIdeaModal } from './EditIdeaModal';
 import { PlannerWizard } from './PlannerWizard';
 import { StepCard } from './StepCard';
@@ -46,10 +47,12 @@ export function ProjectBoard({ onOpenAiPrompt }: ProjectBoardProps) {
     project,
     activities,
     filter,
+    selectedFeature,
     loading,
     error,
     conflictMessage,
     setFilter,
+    setSelectedFeature,
     setProject,
     fetchProject,
     prependActivity,
@@ -87,10 +90,15 @@ export function ProjectBoard({ onOpenAiPrompt }: ProjectBoardProps) {
   }
 
   const progress = calculateProgress(project.tracks);
+  const featureProgress = calculateFeatureProgress(
+    project.tracks,
+    project.detectedFeatures,
+  );
   const activeTrack =
     project.tracks.find((t) => t.type === activeTrackType) ?? project.tracks[0];
 
   function matchesFilter(step: StepDTO): boolean {
+    if (selectedFeature && !step.features.includes(selectedFeature)) return false;
     if (filter === 'MINE') return step.claimedById === member?.id;
     if (filter === 'DONE') return step.isCompleted;
     return true;
@@ -135,6 +143,7 @@ export function ProjectBoard({ onOpenAiPrompt }: ProjectBoardProps) {
       const res = await createStepApi({
         trackId: activeTrack.id,
         title: newTaskTitle.trim(),
+        ...(selectedFeature ? { features: [selectedFeature] } : {}),
       });
       useProjectStore.getState().applyStepUpdate(res.step);
       prependActivity(res.activity);
@@ -348,6 +357,52 @@ export function ProjectBoard({ onOpenAiPrompt }: ProjectBoardProps) {
 
       {showActivity && <ActivityFeed activities={activities} />}
 
+      {/* Detected Features Editor */}
+      <DetectedFeaturesPanel project={project} />
+
+      {/* Feature Filter Bar */}
+      {featureProgress.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedFeature(null)}
+            className={`rounded-full px-3 py-1.5 text-xs font-medium border transition-colors cursor-pointer ${
+              selectedFeature === null
+                ? 'border-indigo-600 bg-indigo-600 text-white'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            All features
+          </button>
+          {featureProgress.map((fp) => {
+            const active = selectedFeature === fp.name;
+            return (
+              <button
+                key={fp.name}
+                type="button"
+                onClick={() => setSelectedFeature(active ? null : fp.name)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors cursor-pointer ${
+                  active
+                    ? 'border-indigo-600 bg-indigo-600 text-white'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <span>{fp.name}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {fp.percent}%
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Track Tabs (Frontend | Backend | AI) + Simplified Filters (All | Mine | Done) */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
@@ -438,8 +493,11 @@ export function ProjectBoard({ onOpenAiPrompt }: ProjectBoardProps) {
                 <StepCard
                   key={step.id}
                   step={step}
-                  canMoveUp={filter === 'ALL' && idx > 0}
-                  canMoveDown={filter === 'ALL' && idx < filteredSteps.length - 1}
+                  availableFeatures={project.detectedFeatures}
+                  canMoveUp={filter === 'ALL' && !selectedFeature && idx > 0}
+                  canMoveDown={
+                    filter === 'ALL' && !selectedFeature && idx < filteredSteps.length - 1
+                  }
                   onMove={(dir) =>
                     void handleMoveStep(activeTrack.id, activeTrack.steps, idx, dir)
                   }

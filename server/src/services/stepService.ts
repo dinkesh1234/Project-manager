@@ -1,6 +1,7 @@
 import type { ActivityDTO, Priority, StepDTO } from '@task-manager/shared';
 import { prisma } from '../prisma/client.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { assignStepFlowStage } from '../planner/flowEngine.js';
 import { toActivityDTO, toStepDTO } from './projectService.js';
 
 async function getStepOrThrow(roomId: string, stepId: string) {
@@ -24,6 +25,8 @@ export async function createStep(
     notes?: string | null;
     priority?: Priority;
     dueDate?: string | null;
+    features?: string[];
+    flowStage?: string | null;
     subSteps?: string[];
   },
 ): Promise<{ step: StepDTO; activity: ActivityDTO }> {
@@ -45,6 +48,9 @@ export async function createStep(
       notes: input.notes?.trim() || null,
       priority: input.priority ?? 'MEDIUM',
       dueDate: input.dueDate ? new Date(input.dueDate) : null,
+      features: input.features ?? [],
+      flowStage:
+        input.flowStage ?? assignStepFlowStage(input.title, track.type, null),
       order: nextOrder,
       subSteps: {
         create: (input.subSteps ?? []).map((title, idx) => ({
@@ -81,6 +87,10 @@ export async function updateStep(
     notes?: string | null;
     priority?: Priority;
     dueDate?: string | null;
+    features?: string[];
+    flowStage?: string | null;
+    isStuck?: boolean;
+    stuckNote?: string | null;
     isCompleted?: boolean;
     version: number;
   },
@@ -98,6 +108,8 @@ export async function updateStep(
   const now = new Date();
   const completionChanged =
     typeof input.isCompleted === 'boolean' && input.isCompleted !== existing.isCompleted;
+  const stuckChanged =
+    typeof input.isStuck === 'boolean' && input.isStuck !== existing.isStuck;
 
   const updated = await prisma.$transaction(async (tx) => {
     if (completionChanged && existing.subSteps.length > 0) {
@@ -118,6 +130,12 @@ export async function updateStep(
         ...(input.title !== undefined ? { title: input.title.trim() } : {}),
         ...(input.notes !== undefined ? { notes: input.notes?.trim() || null } : {}),
         ...(input.priority !== undefined ? { priority: input.priority } : {}),
+        ...(input.features !== undefined ? { features: input.features } : {}),
+        ...(input.flowStage !== undefined ? { flowStage: input.flowStage } : {}),
+        ...(input.isStuck !== undefined ? { isStuck: input.isStuck } : {}),
+        ...(input.stuckNote !== undefined
+          ? { stuckNote: input.stuckNote?.trim() || null }
+          : {}),
         ...(input.dueDate !== undefined
           ? { dueDate: input.dueDate ? new Date(input.dueDate) : null }
           : {}),
@@ -147,6 +165,34 @@ export async function updateStep(
         summary: input.isCompleted
           ? `${memberName} completed "${updated.title}"`
           : `${memberName} reopened "${updated.title}"`,
+      },
+    });
+    activity = toActivityDTO(act);
+  } else if (stuckChanged) {
+    const act = await prisma.activity.create({
+      data: {
+        roomId,
+        memberId,
+        actorName: memberName,
+        action: input.isStuck ? 'STEP_STUCK' : 'STEP_SOLVED',
+        targetTitle: updated.title,
+        summary: input.isStuck
+          ? `${memberName} marked "${updated.title}" as stuck`
+          : `${memberName} marked "${updated.title}" as solved`,
+      },
+    });
+    activity = toActivityDTO(act);
+  } else if (stuckChanged) {
+    const act = await prisma.activity.create({
+      data: {
+        roomId,
+        memberId,
+        actorName: memberName,
+        action: input.isStuck ? 'STEP_STUCK' : 'STEP_UNSTUCK',
+        targetTitle: updated.title,
+        summary: input.isStuck
+          ? `${memberName} marked "${updated.title}" as stuck`
+          : `${memberName} marked "${updated.title}" as solved`,
       },
     });
     activity = toActivityDTO(act);

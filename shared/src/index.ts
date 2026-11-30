@@ -6,6 +6,29 @@ export type TrackType = 'FRONTEND' | 'BACKEND' | 'AI_FEATURES';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH';
 export type MessageType = 'TEXT' | 'CODE' | 'FILE';
 
+export const PROJECT_TYPES = [
+  'school',
+  'business',
+  'travel',
+  'e-commerce',
+  'health',
+  'other',
+] as const;
+
+export type ProjectType = (typeof PROJECT_TYPES)[number];
+
+export const FLOW_STAGE_IDS = [
+  'Setup',
+  'Database',
+  'Backend',
+  'Frontend',
+  'Features',
+  'Testing',
+  'Deploy',
+] as const;
+
+export type FlowStageId = (typeof FLOW_STAGE_IDS)[number];
+
 export const MAX_IDEA_LENGTH = 1_000_000;
 export const IDEA_WARN_LENGTH = 900_000;
 
@@ -81,6 +104,10 @@ export interface StepDTO {
   claimedById: string | null;
   claimedByName: string | null;
   moduleKey: string | null;
+  features: string[];
+  flowStage: string | null;
+  isStuck: boolean;
+  stuckNote: string | null;
   version: number;
   subSteps: SubStepDTO[];
 }
@@ -100,10 +127,20 @@ export interface ProjectDTO {
   roomId: string;
   title: string;
   idea: string;
+  projectType: ProjectType;
+  detectedFeatures: string[];
   modules: string[];
   createdAt: string;
   updatedAt: string;
   tracks: TrackDTO[];
+}
+
+export interface FeatureProgress {
+  name: string;
+  percent: number;
+  completedSubSteps: number;
+  totalSubSteps: number;
+  taskCount: number;
 }
 
 export interface AttachmentDTO {
@@ -174,3 +211,5 @@ export interface TypingPayload {
 export interface SubStepToggledEvent {
   step: StepDTO;
 }
+
+export * from './helpers.js';

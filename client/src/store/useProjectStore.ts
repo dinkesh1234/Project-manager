@@ -14,6 +14,7 @@ interface ProjectState {
   project: ProjectDTO | null;
   activities: ActivityDTO[];
   filter: TaskFilter;
+  selectedFeature: string | null;
   loading: boolean;
   error: string | null;
   conflictMessage: string | null;
@@ -21,6 +22,7 @@ interface ProjectState {
   setActivities: (activities: ActivityDTO[]) => void;
   prependActivity: (activity: ActivityDTO) => void;
   setFilter: (filter: TaskFilter) => void;
+  setSelectedFeature: (feature: string | null) => void;
   clearConflict: () => void;
   clearError: () => void;
   fetchProject: () => Promise<void>;
@@ -67,6 +69,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   project: null,
   activities: [],
   filter: 'ALL',
+  selectedFeature: null,
   loading: false,
   error: null,
   conflictMessage: null,
@@ -80,6 +83,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         : [activity, ...state.activities].slice(0, 50),
     })),
   setFilter: (filter) => set({ filter }),
+  setSelectedFeature: (selectedFeature) => set({ selectedFeature }),
   clearConflict: () => set({ conflictMessage: null }),
   clearError: () => set({ error: null }),
 

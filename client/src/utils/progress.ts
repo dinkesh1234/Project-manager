@@ -1,4 +1,38 @@
-import type { ProgressSummary, TrackDTO } from '@task-manager/shared';
+import type { FeatureProgress, ProgressSummary, TrackDTO } from '@task-manager/shared';
+
+export function calculateFeatureProgress(
+  tracks: TrackDTO[],
+  detectedFeatures: string[],
+): FeatureProgress[] {
+  const allSteps = tracks.flatMap((t) => t.steps);
+
+  return detectedFeatures.map((featureName) => {
+    const taggedSteps = allSteps.filter((s) => s.features.includes(featureName));
+    let totalSubSteps = 0;
+    let completedSubSteps = 0;
+
+    for (const step of taggedSteps) {
+      if (step.subSteps.length === 0) {
+        totalSubSteps += 1;
+        if (step.isCompleted) completedSubSteps += 1;
+      } else {
+        for (const sub of step.subSteps) {
+          totalSubSteps += 1;
+          if (sub.isCompleted) completedSubSteps += 1;
+        }
+      }
+    }
+
+    return {
+      name: featureName,
+      percent:
+        totalSubSteps === 0 ? 0 : Math.round((completedSubSteps / totalSubSteps) * 100),
+      completedSubSteps,
+      totalSubSteps,
+      taskCount: taggedSteps.length,
+    };
+  });
+}
 
 export function calculateProgress(tracks: TrackDTO[]): ProgressSummary {
   let totalSubSteps = 0;

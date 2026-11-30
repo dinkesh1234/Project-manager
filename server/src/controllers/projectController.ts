@@ -1,14 +1,17 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
-import { MAX_IDEA_LENGTH } from '@task-manager/shared';
+import { MAX_IDEA_LENGTH, PROJECT_TYPES } from '@task-manager/shared';
 import {
   addModulesToProject,
+  analyzeProjectIdea,
   generateProjectForRoom,
   getProjectAndActivities,
   importProjectJson,
+  updateProjectFeatures,
   updateProjectIdea,
 } from '../services/projectService.js';
 import { calculateProgress } from '../services/progressService.js';
+import { calculateFlowStages, getFlowStageDefinitions } from '../planner/flowEngine.js';
 import { emitToRoom } from '../sockets/socketServer.js';
 
 const ideaTooLongMsg = `Project idea cannot exceed ${MAX_IDEA_LENGTH.toLocaleString()} characters.`;
@@ -154,6 +157,77 @@ export async function handleUpdateProjectIdea(
     const { roomId, memberId, memberName } = req.auth!;
     const parsed = updateIdeaSchema.parse(req.body);
     const project = await updateProjectIdea(roomId, memberId, memberName, parsed);
+    const progress = calculateProgress(project.tracks);
+    emitToRoom(roomId, 'project:updated', { project });
+    res.json({ project, progress });
+  } catch (err) {
+    next(err);
+  }
+}
+
+const analyzeSchema = z.object({
+  idea: z.string().max(MAX_IDEA_LENGTH).optional(),
+  projectType: z.enum(PROJECT_TYPES).optional(),
+});
+
+export async function handleAnalyzeIdea(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { roomId, memberId, memberName } = req.auth!;
+    const parsed = analyzeSchema.parse(req.body ?? {});
+    const result = await analyzeProjectIdea(roomId, memberId, memberName, parsed);
+    if (result.project) {
+      emitToRoom(roomId, 'project:updated', { project: result.project });
+    }
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+const updateFeaturesSchema = z.object({
+  projectType: z.enum(PROJECT_TYPES).optional(),
+  detectedFeatures: z.array(z.string().trim().min(1).max(60)),
+  renameMap: z.record(z.string()).optional(),
+});
+
+export async function handleGetFlow(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { roomId } = req.auth!;
+    const { project } = await getProjectAndActivities(roomId);
+    const stages = project
+      ? calculateFlowStages(project.tracks)
+      : getFlowStageDefinitions().map((d, idx) => ({
+          ...d,
+          status: 'Next' as const,
+          percent: 0,
+          completedTasks: 0,
+          totalTasks: 0,
+          isCurrent: idx === 0,
+          isNext: idx === 1,
+        }));
+    res.json({ stages });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function handleUpdateFeatures(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { roomId, memberId, memberName } = req.auth!;
+    const parsed = updateFeaturesSchema.parse(req.body);
+    const project = await updateProjectFeatures(roomId, memberId, memberName, parsed);
     const progress = calculateProgress(project.tracks);
     emitToRoom(roomId, 'project:updated', { project });
     res.json({ project, progress });

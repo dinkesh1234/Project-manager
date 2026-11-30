@@ -1,0 +1,164 @@
+{
+  "projectTypes": {
+    "school": {
+      "label": "School / College",
+      "keywords": ["student", "school", "college", "university", "teacher", "class", "exam", "homework", "campus", "marks", "grade"],
+      "suggestedFeatures": ["Student Management", "Teacher Tab", "Attendance", "Results", "Fees", "Login/Auth", "Dashboard"]
+    },
+    "business": {
+      "label": "Business / CRM",
+      "keywords": ["business", "crm", "company", "invoice", "client", "employee", "salary", "payroll", "vendor", "quotation", "erp"],
+      "suggestedFeatures": ["Customers", "Billing", "Inventory", "Staff", "Reports", "Dashboard", "Login/Auth"]
+    },
+    "travel": {
+      "label": "Travel & Booking",
+      "keywords": ["travel", "trip", "flight", "hotel", "tour", "itinerary", "destination", "resort", "cab", "guide"],
+      "suggestedFeatures": ["Booking & Calendar", "Maps", "Search", "Payment Gateway", "Reviews & Ratings", "Notifications", "Login/Auth"]
+    },
+    "e-commerce": {
+      "label": "E-Commerce / Shop",
+      "keywords": ["shop", "store", "ecommerce", "e-commerce", "product", "cart", "checkout", "marketplace", "delivery", "catalog"],
+      "suggestedFeatures": ["Orders", "Cart", "Inventory", "Payment Gateway", "Search", "Reviews & Ratings", "Admin Panel"]
+    },
+    "health": {
+      "label": "Health / Clinic",
+      "keywords": ["health", "clinic", "hospital", "doctor", "patient", "medicine", "pharmacy", "appointment", "medical", "lab"],
+      "suggestedFeatures": ["Patient Records", "Appointments", "Billing", "Reports", "Notifications", "Staff", "Login/Auth"]
+    },
+    "other": {
+      "label": "Other / General",
+      "keywords": [],
+      "suggestedFeatures": ["Login/Auth", "Dashboard", "Search", "Notifications"]
+    }
+  },
+  "features": [
+    {
+      "name": "Student Management",
+      "synonyms": ["student", "students", "learner", "enrollment", "admission", "roll number", "pupil"]
+    },
+    {
+      "name": "Teacher Tab",
+      "synonyms": ["teacher", "teachers", "faculty", "instructor", "professor", "mentor"]
+    },
+    {
+      "name": "Attendance",
+      "synonyms": ["attendance", "present", "absent", "check-in", "roll call", "leave request"]
+    },
+    {
+      "name": "Fees",
+      "synonyms": ["fee", "fees", "tuition", "challan", "dues", "installment"]
+    },
+    {
+      "name": "Results",
+      "synonyms": ["result", "results", "marks", "grade", "grades", "report card", "exam", "scorecard", "gpa"]
+    },
+    {
+      "name": "Timetable",
+      "synonyms": ["timetable", "schedule", "class routine", "periods", "slot"]
+    },
+    {
+      "name": "Inventory",
+      "synonyms": ["inventory", "stock", "warehouse", "sku", "supplier", "restock", "item list"]
+    },
+    {
+      "name": "Billing",
+      "synonyms": ["billing", "invoice", "invoices", "receipt", "gst", "tax", "ledger"]
+    },
+    {
+      "name": "Customers",
+      "synonyms": ["customer", "customers", "client", "clients", "crm", "lead", "leads", "contact"]
+    },
+    {
+      "name": "Reports",
+      "synonyms": ["report", "reports", "export pdf", "summary", "statement", "audit"]
+    },
+    {
+      "name": "Staff",
+      "synonyms": ["staff", "employee", "employees", "hr", "payroll", "salary", "team member"]
+    },
+    {
+      "name": "Orders",
+      "synonyms": ["order", "orders", "tracking", "shipment", "dispatch", "fulfillment"]
+    },
+    {
+      "name": "Cart",
+      "synonyms": ["cart", "shopping bag", "basket", "checkout"]
+    },
+    {
+      "name": "Wishlist",
+      "synonyms": ["wishlist", "saved items", "favorites", "bookmark"]
+    },
+    {
+      "name": "Booking & Calendar",
+      "synonyms": ["booking", "reserve", "reservation", "calendar", "slot", "itinerary", "hotel", "flight"]
+    },
+    {
+      "name": "Patient Records",
+      "synonyms": ["patient", "patients", "ehr", "medical history", "prescription", "diagnosis"]
+    },
+    {
+      "name": "Appointments",
+      "synonyms": ["appointment", "appointments", "consultation", "visit", "clinic queue"]
+    },
+    {
+      "name": "Reviews & Ratings",
+      "synonyms": ["review", "reviews", "rating", "ratings", "feedback", "stars", "testimonial"]
+    },
+    {
+      "name": "Maps",
+      "synonyms": ["map", "maps", "location", "gps", "geolocation", "directions", "nearby"]
+    },
+    {
+      "name": "Payment Gateway",
+      "synonyms": ["payment", "payments", "stripe", "razorpay", "paypal", "upi", "wallet", "subscription"]
+    },
+    {
+      "name": "Login/Auth",
+      "synonyms": ["login", "auth", "authentication", "signup", "sign in", "register", "password", "otp", "role"]
+    },
+    {
+      "name": "Notifications",
+      "synonyms": ["notification", "notifications", "alert", "alerts", "reminder", "push"]
+    },
+    {
+      "name": "Chat",
+      "synonyms": ["chat", "messaging", "message", "inbox", "live support", "real-time chat"]
+    },
+    {
+      "name": "Dashboard",
+      "synonyms": ["dashboard", "overview", "home screen", "kpi", "metrics", "summary cards"]
+    },
+    {
+      "name": "Admin Panel",
+      "synonyms": ["admin", "admin panel", "moderator", "superadmin", "manage users", "permissions"]
+    },
+    {
+      "name": "Search",
+      "synonyms": ["search", "filter", "autocomplete", "find", "sort"]
+    },
+    {
+      "name": "File Upload",
+      "synonyms": ["file upload", "upload", "attachment", "pdf", "image", "document", "media"]
+    },
+    {
+      "name": "Analytics",
+      "synonyms": ["analytics", "chart", "charts", "graph", "trends", "insights"]
+    },
+    {
+      "name": "Own AI/ML Module",
+      "synonyms": ["ai", "ml", "machine learning", "recommendation", "chatbot", "predict", "nlp", "llm"]
+    },
+    {
+      "name": "Email/SMS",
+      "synonyms": ["email", "sms", "whatsapp", "otp sms", "mailer", "smtp"]
+    },
+    {
+      "name": "Android App",
+      "synonyms": ["android", "mobile app", "kotlin", "apk", "play store", "flutter"]
+    },
+    {
+      "name": "Deployment",
+      "synonyms": ["deploy", "deployment", "hosting", "vercel", "render", "docker", "ci/cd"]
+    }
+  ]
+}

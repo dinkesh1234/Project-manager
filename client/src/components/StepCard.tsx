@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { Priority, StepDTO } from '@task-manager/shared';
+import { FLOW_STAGE_IDS, type Priority, type StepDTO } from '@task-manager/shared';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Bot,
   Calendar,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Edit3,
   MoreHorizontal,
   Trash2,
@@ -20,9 +23,11 @@ import {
 import { ApiError } from '../api/http';
 import { useAuthStore } from '../store/useAuthStore';
 import { useProjectStore } from '../store/useProjectStore';
+import { buildMasterPrompt } from '../utils/promptGenerator';
 
 interface StepCardProps {
   step: StepDTO;
+  availableFeatures?: string[];
   canMoveUp: boolean;
   canMoveDown: boolean;
   onMove: (direction: 'up' | 'down') => void;
@@ -37,12 +42,14 @@ const PRIORITY_STYLES: Record<Priority, string> = {
 
 export function StepCard({
   step,
+  availableFeatures = [],
   canMoveUp,
   canMoveDown,
   onMove,
   onAskAi,
 }: StepCardProps) {
   const member = useAuthStore((s) => s.member);
+  const project = useProjectStore((s) => s.project);
   const {
     toggleStepOptimistic,
     toggleSubStepOptimistic,
@@ -64,6 +71,9 @@ export function StepCard({
   const [notes, setNotes] = useState(step.notes ?? '');
   const [newSubTitle, setNewSubTitle] = useState('');
   const [saving, setSaving] = useState(false);
+  const [stuckFormOpen, setStuckFormOpen] = useState(false);
+  const [stuckNoteInput, setStuckNoteInput] = useState(step.stuckNote ?? '');
+  const [copiedFix, setCopiedFix] = useState(false);
 
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -149,12 +159,110 @@ export function StepCard({
     }
   }
 
+  async function handleToggleFeatureTag(featureName: string) {
+    const has = step.features.includes(featureName);
+    const nextFeatures = has
+      ? step.features.filter((f) => f !== featureName)
+      : [...step.features, featureName];
+    try {
+      const res = await updateStepApi(step.id, {
+        features: nextFeatures,
+        version: step.version,
+      });
+      applyStepUpdate(res.step);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        useProjectStore.setState({ conflictMessage: err.message });
+      } else {
+        useProjectStore.setState({
+          error: err instanceof Error ? err.message : 'Failed to update task features.',
+        });
+      }
+    }
+  }
+
+  async function handleChangeFlowStage(nextStage: string) {
+    try {
+      const res = await updateStepApi(step.id, {
+        flowStage: nextStage || null,
+        version: step.version,
+      });
+      applyStepUpdate(res.step);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        useProjectStore.setState({ conflictMessage: err.message });
+      } else {
+        useProjectStore.setState({
+          error: err instanceof Error ? err.message : 'Failed to update flow stage.',
+        });
+      }
+    }
+  }
+
+  async function handleSaveStuck(e: FormEvent) {
+    e.preventDefault();
+    try {
+      const res = await updateStepApi(step.id, {
+        isStuck: true,
+        stuckNote: stuckNoteInput.trim() || null,
+        version: step.version,
+      });
+      applyStepUpdate(res.step);
+      if (res.activity) prependActivity(res.activity);
+      setStuckFormOpen(false);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        useProjectStore.setState({ conflictMessage: err.message });
+      } else {
+        useProjectStore.setState({
+          error: err instanceof Error ? err.message : 'Failed to mark task as stuck.',
+        });
+      }
+    }
+  }
+
+  async function handleMarkSolved() {
+    setMenuOpen(false);
+    try {
+      const res = await updateStepApi(step.id, {
+        isStuck: false,
+        stuckNote: null,
+        version: step.version,
+      });
+      applyStepUpdate(res.step);
+      if (res.activity) prependActivity(res.activity);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        useProjectStore.setState({ conflictMessage: err.message });
+      } else {
+        useProjectStore.setState({
+          error: err instanceof Error ? err.message : 'Failed to mark task as solved.',
+        });
+      }
+    }
+  }
+
+  async function handleCopyFixPrompt() {
+    if (!project) return;
+    const text = buildMasterPrompt(project, {
+      mode: 'task',
+      goal: 'Fix an error',
+      selectedStep: step,
+      errorText: step.stuckNote ?? `Stuck on task: ${step.title}`,
+    });
+    await navigator.clipboard.writeText(text);
+    setCopiedFix(true);
+    setTimeout(() => setCopiedFix(false), 1800);
+  }
+
   return (
     <div
       className={`rounded-xl border transition-colors ${
-        step.isCompleted
-          ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/10'
-          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+        step.isStuck
+          ? 'border-rose-300 dark:border-rose-900/70 bg-rose-50/30 dark:bg-rose-950/10'
+          : step.isCompleted
+            ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/10'
+            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
       }`}
     >
       <div className="px-4 py-3.5">
@@ -213,7 +321,7 @@ export function StepCard({
           </form>
         ) : (
           <div className="flex items-center justify-between gap-3">
-            {/* Left: expand arrow + checkbox + title + claimed tag */}
+            {/* Left: expand arrow + checkbox + title + tags */}
             <div className="flex items-center gap-2.5 flex-1 min-w-0">
               <button
                 type="button"
@@ -265,6 +373,22 @@ export function StepCard({
                 </span>
               )}
 
+              {step.isStuck && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 px-2 py-0.5 text-[11px] font-semibold shrink-0">
+                  <AlertTriangle className="h-3 w-3" />
+                  Stuck
+                </span>
+              )}
+
+              {step.features.slice(0, 2).map((feat) => (
+                <span
+                  key={feat}
+                  className="hidden sm:inline-block rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 px-2 py-0.5 text-[11px] font-medium shrink-0"
+                >
+                  {feat}
+                </span>
+              ))}
+
               {step.claimedByName && (
                 <span className="rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-2.5 py-0.5 text-xs font-medium shrink-0">
                   {step.claimedByName}
@@ -305,8 +429,7 @@ export function StepCard({
                 </button>
 
                 {menuOpen && (
-                  <div className="absolute right-0 mt-1.5 w-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1.5 z-30 text-xs">
-                    {/* Metadata summary inside More menu */}
+                  <div className="absolute right-0 mt-1.5 w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1.5 z-30 text-xs">
                     <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="text-slate-400">Priority</span>
@@ -388,7 +511,85 @@ export function StepCard({
                       Move down
                     </button>
 
+                    {availableFeatures.length > 0 && (
+                      <div className="px-3 py-1.5 border-t border-slate-100 dark:border-slate-800">
+                        <p className="text-[11px] text-slate-400 mb-1">Feature tags</p>
+                        <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto">
+                          {availableFeatures.map((feat) => {
+                            const active = step.features.includes(feat);
+                            return (
+                              <button
+                                key={feat}
+                                type="button"
+                                onClick={() => void handleToggleFeatureTag(feat)}
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-medium border cursor-pointer ${
+                                  active
+                                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'
+                                    : 'border-slate-200 dark:border-slate-700 text-slate-500'
+                                }`}
+                              >
+                                {feat}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="px-3 py-1.5 border-t border-slate-100 dark:border-slate-800">
+                      <label className="block text-[11px] text-slate-400 mb-1">
+                        Flow stage
+                      </label>
+                      <select
+                        value={step.flowStage ?? ''}
+                        onChange={(e) => void handleChangeFlowStage(e.target.value)}
+                        aria-label="Flow stage"
+                        className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-xs"
+                      >
+                        <option value="">Auto</option>
+                        {FLOW_STAGE_IDS.map((stage) => (
+                          <option key={stage} value={stage}>
+                            {stage}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+                    {step.isStuck ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void handleMarkSolved()}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-left text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Mark as solved
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyFixPrompt()}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-left text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 cursor-pointer"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          {copiedFix ? 'Copied fix prompt!' : 'Copy fix prompt'}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setStuckNoteInput(step.stuckNote ?? '');
+                          setStuckFormOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-left text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 cursor-pointer"
+                      >
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        Mark as stuck
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -403,6 +604,60 @@ export function StepCard({
               </div>
             </div>
           </div>
+        )}
+
+        {/* Stuck note banner / quick form */}
+        {step.isStuck && !stuckFormOpen && !editing && (
+          <div className="mt-2.5 pl-7 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50/60 dark:bg-rose-950/20 px-3 py-2 text-xs">
+            <span className="text-rose-800 dark:text-rose-200">
+              <strong className="font-semibold">Stuck:</strong>{' '}
+              {step.stuckNote || 'Needs help'}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopyFixPrompt()}
+                className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 px-2 py-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 cursor-pointer"
+              >
+                <Copy className="h-3 w-3" />
+                {copiedFix ? 'Copied!' : 'Copy fix prompt'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleMarkSolved()}
+                className="rounded-md bg-emerald-600 text-white px-2 py-1 text-[11px] font-medium cursor-pointer"
+              >
+                Mark as solved
+              </button>
+            </div>
+          </div>
+        )}
+
+        {stuckFormOpen && (
+          <form onSubmit={handleSaveStuck} className="mt-2.5 pl-7 flex flex-wrap gap-2">
+            <input
+              type="text"
+              value={stuckNoteInput}
+              onChange={(e) => setStuckNoteInput(e.target.value)}
+              placeholder="Short note on what is stuck (optional)..."
+              maxLength={500}
+              autoFocus
+              className="flex-1 min-w-[200px] rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-rose-600 text-white px-3 py-1.5 text-xs font-medium cursor-pointer"
+            >
+              Save stuck
+            </button>
+            <button
+              type="button"
+              onClick={() => setStuckFormOpen(false)}
+              className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs cursor-pointer"
+            >
+              Cancel
+            </button>
+          </form>
         )}
 
         {/* Expanded sub-steps & completion stamp */}

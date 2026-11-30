@@ -4,11 +4,13 @@ A real-time collaborative workspace where student and developer teams plan, trac
 
 ## Features
 - **Guest Room Auth:** Create or join a room with Name + Room Code (optional room password). Duplicate names get an automatic suffix (`Aman (2)`), and rejoining on the same device restores your identity.
-- **Smart Project Planner:** Rule-based planner (`server/src/planner/templates.json`) generates **Frontend**, **Backend**, and **AI Features** tracks with Steps and Sub-steps. Adding modules later never deletes existing progress.
-- **Nested Checkboxes & Conflict Safety:** Server-enforced parent/child completion rules, member/time stamps, claim/unclaim, filters (`All / Mine / Unclaimed / Pending / Done`), and optimistic version locking (`409` on concurrent edits).
-- **Real-Time Sync (Socket.IO):** Live checkbox toggles, claims, online member list, activity feed, typing indicators, and chat.
-- **Team Chat & File Sharing:** Paginated chat history, Highlight.js code snippet mode with Copy button, and file uploads up to 10 MB (Cloudinary in production, local fallback in dev).
-- **One-Click External AI Prompt Generator:** Generates a complete, copyable master prompt for ChatGPT, Claude, or Antigravity (Whole Project or One Selected Task).
+- **Auto Features & Feature Filter:** Paste any project idea (up to 1,000,000 characters) and click **Analyze idea** to detect features from an editable library (`server/src/planner/features.json`) across any project type (School, Business, Travel, E-Commerce, Health, Other). Confirm, rename, add, or remove features without losing progress, and filter tasks by feature chip.
+- **Home Screen & Simple Navigation:** Room Home shows an overall progress ring, per-feature progress chips, **What next?** task recommender, **Stuck Tasks** box, **Team View** (online status, active tasks, completed count/%, `Free / Busy`), and recent activity. Top bar on desktop and bottom bar on mobile switch between **Home**, **Tasks**, **Flow**, **Prompt Maker**, and slide-over **Chat**.
+- **Simple 7-Stage Flow:** Clean vertical list of stages from `server/src/planner/flowStages.json` (**Setup → Database → Backend → Frontend → Features → Testing → Deploy**) highlighting **You are here** and **Up next**.
+- **Smart Project Planner & Simpler Task List:** Rule-based planner (`server/src/planner/templates.json`) generates **Frontend**, **Backend**, and **AI** tabs. Each task is one clean row with checkbox, title, teammate tag, **"I'll do this" / "Release"**, collapsed sub-steps, and a **More (`⋯`)** menu (priority, due date, notes, feature tags, flow stage, **Mark as stuck**, edit, reorder, delete).
+- **Prompt Maker (External AI Ready):** Prepares copy-ready or `.txt`-downloadable prompts in **Full**, **Compact**, **Feature**, or **Task only** mode with a **Goal** selector (**Explain**, **Step-by-step plan**, **Write code**, **Fix an error**, **Review my code**) and a pre-copy checklist. No external AI API calls are made inside the app.
+- **One-Click Progress Report:** Generates a shareable summary (overall %, per-feature %, completed, pending, stuck items, and recent activity) with Copy and Download as `.txt`.
+- **Real-Time Sync & Team Chat (Socket.IO):** Live checkbox toggles, claims, stuck alerts, online presence, paginated chat history, Highlight.js code snippets, and 10 MB file uploads (Cloudinary in production, local fallback in dev).
 - **Data Safety:** JSON Export / Import, Owner-only Room Reset, and 90-day inactivity flagging.
 
 ---

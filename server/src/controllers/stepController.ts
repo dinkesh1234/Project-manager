@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
+import { FLOW_STAGE_IDS } from '@task-manager/shared';
 import {
   claimStep,
   createStep,
@@ -19,6 +20,8 @@ const createStepSchema = z.object({
   notes: z.string().max(2000).nullable().optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
   dueDate: z.string().nullable().optional(),
+  features: z.array(z.string().trim().min(1).max(60)).optional(),
+  flowStage: z.enum(FLOW_STAGE_IDS).nullable().optional(),
   subSteps: z.array(z.string().trim().min(1).max(160)).optional(),
 });
 
@@ -27,6 +30,10 @@ const updateStepSchema = z.object({
   notes: z.string().max(2000).nullable().optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
   dueDate: z.string().nullable().optional(),
+  features: z.array(z.string().trim().min(1).max(60)).optional(),
+  flowStage: z.enum(FLOW_STAGE_IDS).nullable().optional(),
+  isStuck: z.boolean().optional(),
+  stuckNote: z.string().max(500).nullable().optional(),
   isCompleted: z.boolean().optional(),
   version: z.number().int().min(1),
 });

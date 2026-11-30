@@ -2,6 +2,7 @@ import type {
   ActivityDTO,
   Priority,
   ProjectDTO,
+  ProjectType,
   StepDTO,
   SubStepDTO,
   TrackDTO,
@@ -13,6 +14,11 @@ import {
   generateAdditionalModuleSteps,
   generateProjectPlan,
 } from '../planner/plannerEngine.js';
+import {
+  analyzeIdeaText,
+  autoTagStepFeatures,
+} from '../planner/ideaAnalyzer.js';
+import { assignStepFlowStage } from '../planner/flowEngine.js';
 
 export function toSubStepDTO(sub: {
   id: string;
@@ -54,6 +60,10 @@ export function toStepDTO(step: {
   claimedById: string | null;
   claimedByName: string | null;
   moduleKey: string | null;
+  features: string[];
+  flowStage: string | null;
+  isStuck: boolean;
+  stuckNote: string | null;
   version: number;
   subSteps: Array<{
     id: string;
@@ -83,6 +93,10 @@ export function toStepDTO(step: {
     claimedById: step.claimedById,
     claimedByName: step.claimedByName,
     moduleKey: step.moduleKey,
+    features: step.features,
+    flowStage: step.flowStage,
+    isStuck: step.isStuck,
+    stuckNote: step.stuckNote,
     version: step.version,
     subSteps: step.subSteps.map(toSubStepDTO),
   };
@@ -163,6 +177,8 @@ export async function getProjectAndActivities(roomId: string): Promise<{
       roomId: project.roomId,
       title: project.title,
       idea: project.idea,
+      projectType: project.projectType as ProjectType,
+      detectedFeatures: project.detectedFeatures,
       modules: project.modules,
       createdAt: project.createdAt.toISOString(),
       updatedAt: project.updatedAt.toISOString(),
@@ -194,6 +210,7 @@ export async function generateProjectForRoom(
     idea: input.idea,
     selectedModules: input.modules,
   });
+  const analysis = analyzeIdeaText(input.idea);
 
   await prisma.$transaction(async (tx) => {
     const project = await tx.project.create({
@@ -201,6 +218,8 @@ export async function generateProjectForRoom(
         roomId,
         title: input.title.trim(),
         idea: input.idea.trim(),
+        projectType: analysis.projectType,
+        detectedFeatures: analysis.detectedFeatures,
         modules: plan.resolvedModules,
       },
     });
@@ -218,6 +237,12 @@ export async function generateProjectForRoom(
 
       for (let sIdx = 0; sIdx < trackPlan.steps.length; sIdx += 1) {
         const s = trackPlan.steps[sIdx]!;
+        const stepFeatures = autoTagStepFeatures(
+          s.title,
+          s.notes,
+          s.moduleKey,
+          analysis.detectedFeatures,
+        );
         await tx.step.create({
           data: {
             trackId: track.id,
@@ -226,6 +251,8 @@ export async function generateProjectForRoom(
             notes: s.notes,
             priority: s.priority,
             moduleKey: s.moduleKey,
+            features: stepFeatures,
+            flowStage: assignStepFlowStage(s.title, trackPlan.type, s.moduleKey),
             order: sIdx,
             subSteps: {
               create: s.subSteps.map((subTitle, subIdx) => ({
@@ -259,7 +286,6 @@ export async function generateProjectForRoom(
   const { project } = await getProjectAndActivities(roomId);
   return project!;
 }
-
 export async function addModulesToProject(
   roomId: string,
   memberId: string,
@@ -351,7 +377,6 @@ export async function addModulesToProject(
   const { project } = await getProjectAndActivities(roomId);
   return project!;
 }
-
 export async function importProjectJson(
   roomId: string,
   memberId: string,
@@ -451,7 +476,6 @@ export async function importProjectJson(
   const { project } = await getProjectAndActivities(roomId);
   return project!;
 }
-
 export async function updateProjectIdea(
   roomId: string,
   memberId: string,
@@ -490,6 +514,156 @@ export async function updateProjectIdea(
       data: { lastActiveAt: new Date(), cleanupFlagged: false },
     }),
   ]);
+
+  const { project } = await getProjectAndActivities(roomId);
+  return project!;
+}
+
+export async function analyzeProjectIdea(
+  roomId: string,
+  memberId: string,
+  memberName: string,
+  input: { idea?: string; projectType?: ProjectType },
+): Promise<{
+  projectType: ProjectType;
+  detectedFeatures: string[];
+  project: ProjectDTO | null;
+}> {
+  const existing = await prisma.project.findUnique({
+    where: { roomId },
+    include: {
+      tracks: {
+        include: { steps: true },
+      },
+    },
+  });
+
+  const ideaText = input.idea?.trim() || existing?.idea || '';
+  const result = analyzeIdeaText(ideaText, input.projectType);
+
+  if (!existing) {
+    return {
+      projectType: result.projectType,
+      detectedFeatures: result.detectedFeatures,
+      project: null,
+    };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const mergedFeatures = Array.from(
+      new Set([...existing.detectedFeatures, ...result.detectedFeatures]),
+    );
+
+    await tx.project.update({
+      where: { id: existing.id },
+      data: {
+        projectType: result.projectType,
+        detectedFeatures: mergedFeatures,
+      },
+    });
+
+    // Auto-tag existing steps that don't have tags yet without touching progress
+    for (const track of existing.tracks) {
+      for (const step of track.steps) {
+        if (step.features.length === 0) {
+          const tags = autoTagStepFeatures(
+            step.title,
+            step.notes,
+            step.moduleKey,
+            mergedFeatures,
+          );
+          if (tags.length > 0) {
+            await tx.step.update({
+              where: { id: step.id },
+              data: { features: tags },
+            });
+          }
+        }
+      }
+    }
+
+    await tx.activity.create({
+      data: {
+        roomId,
+        memberId,
+        actorName: memberName,
+        action: 'IDEA_ANALYZED',
+        summary: `${memberName} analyzed the idea (${result.detectedFeatures.length} features detected)`,
+      },
+    });
+  });
+
+  const { project } = await getProjectAndActivities(roomId);
+  return {
+    projectType: project!.projectType,
+    detectedFeatures: project!.detectedFeatures,
+    project,
+  };
+}
+
+export async function updateProjectFeatures(
+  roomId: string,
+  memberId: string,
+  memberName: string,
+  input: {
+    projectType?: ProjectType;
+    detectedFeatures: string[];
+    renameMap?: Record<string, string>;
+  },
+): Promise<ProjectDTO> {
+  const existing = await prisma.project.findUnique({
+    where: { roomId },
+    include: { tracks: { include: { steps: true } } },
+  });
+  if (!existing) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Create a project plan first.');
+  }
+
+  const cleanFeatures = Array.from(
+    new Set(input.detectedFeatures.map((f) => f.trim()).filter(Boolean)),
+  );
+  const featureSet = new Set(cleanFeatures);
+  const renameMap = input.renameMap ?? {};
+
+  await prisma.$transaction(async (tx) => {
+    await tx.project.update({
+      where: { id: existing.id },
+      data: {
+        ...(input.projectType ? { projectType: input.projectType } : {}),
+        detectedFeatures: cleanFeatures,
+      },
+    });
+
+    // Update step feature tags cleanly (rename or prune removed tags) without touching progress
+    for (const track of existing.tracks) {
+      for (const step of track.steps) {
+        if (step.features.length === 0) continue;
+        const nextTags = Array.from(
+          new Set(
+            step.features
+              .map((tag) => renameMap[tag] ?? tag)
+              .filter((tag) => featureSet.has(tag)),
+          ),
+        );
+        if (JSON.stringify(nextTags) !== JSON.stringify(step.features)) {
+          await tx.step.update({
+            where: { id: step.id },
+            data: { features: nextTags },
+          });
+        }
+      }
+    }
+
+    await tx.activity.create({
+      data: {
+        roomId,
+        memberId,
+        actorName: memberName,
+        action: 'FEATURES_UPDATED',
+        summary: `${memberName} updated project features (${cleanFeatures.length})`,
+      },
+    });
+  });
 
   const { project } = await getProjectAndActivities(roomId);
   return project!;
